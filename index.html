@@ -108,6 +108,22 @@
   #loginDialog #signedInfo { font-size: 13px; color: var(--lime); }
   #adminOpen { background: none; border: 1px solid var(--line); color: var(--dim); height: 30px; padding: 0 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
   #adminOpen:hover { color: var(--ink); border-color: var(--lime); }
+
+  .zipinfo { font-size: 12px; line-height: 1.6; color: var(--dim); white-space: pre-line; }
+  .zipinfo:empty { display: none; }
+  .zipinfo.ok { color: var(--lime); }
+  .zipinfo.bad { color: #ff7a59; }
+  .projects:not(.soon-only) > h2 { font-family: var(--display); font-weight: 600; font-size: 40px; text-transform: uppercase; margin: 0 0 26px; line-height: 1; border-bottom: 1px solid rgba(21,16,11,.28); padding-bottom: 22px; }
+  .projects.soon-only .grid { display: none; }
+  .card .meta .btn { height: 32px; padding: 0 12px; font-size: 11px; }
+  .ph { height: 100%; display: grid; place-items: center; font-family: var(--display); font-size: 42px; color: #333; }
+  .dview { padding: 30px; display: grid; gap: 16px; }
+  .dview img { width: 100%; max-height: 340px; object-fit: cover; display: block; }
+  .dview h2 { font-family: var(--display); font-weight: 600; font-size: 32px; text-transform: uppercase; margin: 0; letter-spacing: .01em; }
+  .dview p { color: var(--dim); line-height: 1.7; margin: 0; white-space: pre-line; }
+  .dview code { display: block; background: var(--bg); border: 1px solid var(--line); padding: 10px 12px; font-size: 13px; overflow-x: auto; }
+  .dview .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .dview .tag { font-size: 11px; color: var(--coral); border: 1px solid rgba(255,122,89,.45); padding: 2px 7px; text-transform: uppercase; letter-spacing: .06em; }
   /* Projeler (krem bölüm) */
   .projects { background: var(--cream); color: #15100b; padding: 96px max(32px, calc((100% - 1216px) / 2)) 110px; --lime: #ff7a59; }
   .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; border-bottom: 1px solid rgba(21,16,11,.28); padding-bottom: 22px; margin-bottom: 26px; }
@@ -228,7 +244,8 @@
    </header>
    <section class="projects soon-only" id="projeler">
     <h2>Projeler</h2>
-    <p class="soon-big">Yakında geliyor.</p>
+    <p class="soon-big" id="soonText">Yakında geliyor.</p>
+    <div class="grid" id="projGrid"></div>
    </section>
    <section class="how" id="nasil">
     <p class="label">[ nasıl çalışır ]</p>
@@ -262,6 +279,8 @@
   <dialog id="upload-dialog">
    <form class="upload" id="uploadForm">
     <h2>Yeni Python projesi</h2>
+    <label class="field">Proje ZIP dosyası (isteğe bağlı, en fazla 25 MB)<input type="file" id="zipFile" accept=".zip,application/zip"></label>
+    <div class="zipinfo" id="zipInfo"></div>
     <label class="field">Proje adı<input name="title" required maxlength="80"></label>
     <div class="row2">
      <label class="field">Kategori<select name="category" id="catSelect"></select></label> <label class="field">Kütüphaneler (virgülle)<input name="tags" placeholder="pandas, Flask"></label>
@@ -360,6 +379,7 @@ $('#openUpload').onclick = $('#openUpload2').onclick = () => uploadDialog.showMo
 $('#uploadForm').addEventListener('submit', e => {
   e.preventDefault();
   if (typeof isAdmin !== 'function' || !isAdmin()) { toast('Proje eklemek sadece adminlere açık'); return; }
+  if (typeof zipState !== 'undefined' && (zipState === 'scanning' || zipState === 'blocked')) { toast(zipState === 'scanning' ? 'ZIP taranıyor, bekle' : 'ZIP dosyasındaki sorunu düzelt'); return; }
   const f = new FormData(e.target);
   addProject({ id: 'u' + Date.now(), title: f.get('title').trim(), category: f.get('category'),
     tags: (f.get('tags') || '').split(',').map(t => t.trim()).filter(Boolean).slice(0, 5),
@@ -384,6 +404,7 @@ render();
    </div>
    <p class="hint">Token'ı doğru giren Google hesabı yönetici olur ve bu tarayıcıda kayıtlı kalır. Token'ı yalnızca bu sitede ve sadece kendi hesabın için gir.</p>
   </dialog>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
 // ====== GİRİŞ: Google = kullanıcı, GitHub token = yönetici ======
@@ -507,7 +528,100 @@ el('ghToken').addEventListener('keydown', e => { if (e.key === 'Enter') submitTo
 el('adminRemove').onclick = removeAdmin;
 
 // ====== PROJELER: herkes projects.json'dan okur, sadece token sahibi GitHub'a yazar ======
-let remoteProjects = [];
+// <pure>
+const MAX_ZIP = 25 * 1024 * 1024;
+const BAD_NAME = [/(^|\/)\.env(\..*)?$/i, /\.(pem|key|p12|pfx|jks|keystore)$/i, /(^|\/)id_(rsa|dsa|ecdsa|ed25519)$/i,
+  /(^|\/)\.git\//, /(^|\/)(credentials|secrets?)(\.[a-z]+)?$/i, /(^|\/)\.(npmrc|pypirc|netrc)$/i];
+const SECRET_RES = [
+  ['GitHub token', /github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{30,}/],
+  ['Google Client secret', /GOCSPX-[A-Za-z0-9_-]{20,}/],
+  ['Google API anahtarı', /AIza[0-9A-Za-z_-]{35}/],
+  ['AWS anahtarı', /AKIA[0-9A-Z]{16}/],
+  ['Özel anahtar', /-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/],
+  ['Slack token', /xox[baprs]-[A-Za-z0-9-]{10,}/],
+  ['API anahtarı (sk-)', /\bsk-[A-Za-z0-9]{32,}/]
+];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+const safeZip = z => /^projects\/[A-Za-z0-9_.-]+\.zip$/.test(z || '') ? z : '';
+const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const slug = t => String(t || 'proje').toLowerCase().replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'proje';
+function readmeSummary(txt) {
+  const clean = txt.replace(/```[\s\S]*?```/g, '');
+  for (const para of clean.split(/\n\s*\n/)) {
+    const t = para.trim();
+    if (!t || /^(#|!|\[!|<|\||[-*>] |\d+\. |={3,}|-{3,})/.test(t)) continue;
+    return t.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').replace(/\s+/g, ' ').slice(0, 400);
+  }
+  return '';
+}
+function parseReq(txt) {
+  const out = [];
+  for (const line of txt.split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t || t[0] === '#' || t[0] === '-') continue;
+    const m = t.match(/^[A-Za-z0-9_.-]+/);
+    if (m && !out.includes(m[0])) out.push(m[0]);
+  }
+  return out;
+}
+// </pure>
+
+let remoteProjects = [], pendingZip = null, zipState = 'idle', zipFiles = 0;
+const setZipInfo = (t, cls) => { const e = el('zipInfo'); e.textContent = t; e.className = 'zipinfo' + (cls ? ' ' + cls : ''); };
+const bad = msg => { zipState = 'blocked'; pendingZip = null; setZipInfo('✕ ' + msg, 'bad'); };
+
+async function scanZip(file) {
+  zipState = 'scanning'; pendingZip = null; setZipInfo('Taranıyor…', '');
+  if (!/\.zip$/i.test(file.name)) return bad('Sadece .zip dosyası yükleyebilirsin');
+  if (file.size > MAX_ZIP) return bad('ZIP en fazla 25 MB olabilir (bu: ' + fmtSize(file.size) + ')');
+  if (typeof JSZip === 'undefined') return bad('ZIP okuyucu yüklenemedi, sayfayı yenile');
+  let zip;
+  try { zip = await JSZip.loadAsync(file); } catch (e) { return bad('ZIP açılamadı, dosya bozuk olabilir'); }
+  const entries = [];
+  zip.forEach((path, entry) => { if (!entry.dir && !path.startsWith('__MACOSX/')) entries.push(entry); });
+  if (!entries.length) return bad('ZIP boş');
+  if (entries.length > 3000) return bad('ZIP içinde çok fazla dosya var (en fazla 3000)');
+  const problems = [];
+  for (const e of entries) {
+    if (!/\.(example|sample|template)$/i.test(e.name) && BAD_NAME.some(r => r.test(e.name))) problems.push('Gizli olabilecek dosya: ' + e.name);
+  }
+  let scanned = 0, readme = null, req = null;
+  for (const e of entries) {
+    const n = e.name, size = e._data && e._data.uncompressedSize;
+    const base = n.split('/').pop().toLowerCase(), depth = n.split('/').length;
+    if (!/\.(py|txt|md|rst|json|ya?ml|toml|ini|cfg|js|html|sh|bat|ipynb)$/i.test(n) && !/^readme$/.test(base)) continue;
+    if (typeof size !== 'number' || size > 300000 || scanned >= 300) continue;
+    scanned++;
+    let txt; try { txt = await e.async('string'); } catch (_) { continue; }
+    for (const [label, re] of SECRET_RES) { if (re.test(txt)) { problems.push(label + ' bulundu: ' + n); break; } }
+    if (/^readme(\.(md|txt|rst))?$/.test(base) && (!readme || depth < readme.depth)) readme = { depth, txt };
+    if (base === 'requirements.txt' && (!req || depth < req.depth)) req = { depth, txt };
+  }
+  if (problems.length) return bad(problems.slice(0, 5).join('\n') + '\nBunları ZIP\'ten çıkarıp dosyayı yeniden seç (repo herkese açık).');
+  const f = n => el('uploadForm').elements[n];
+  if (!f('title').value.trim()) {
+    let t = ''; if (readme) { const m = readme.txt.match(/^\s*#\s+(.+)$/m); if (m) t = m[1].trim(); }
+    f('title').value = (t || file.name.replace(/\.zip$/i, '').replace(/[_-]+/g, ' ')).slice(0, 80);
+  }
+  if (!f('desc').value.trim() && readme) { const d = readmeSummary(readme.txt); if (d) f('desc').value = d; }
+  if (req) {
+    const libs = parseReq(req.txt);
+    if (!f('tags').value.trim() && libs.length) f('tags').value = libs.slice(0, 5).join(', ');
+    if (!f('install').value.trim()) f('install').value = 'pip install -r requirements.txt';
+  }
+  const warns = [];
+  if (entries.some(e => /(^|\/)(venv|\.venv|node_modules|__pycache__)\//.test(e.name))) warns.push('Not: venv / node_modules / __pycache__ klasörleri var, ZIP\'i küçültmek için çıkarabilirsin.');
+  zipState = 'ok'; pendingZip = file; zipFiles = entries.length;
+  setZipInfo('✓ ' + entries.length + ' dosya · ' + fmtSize(file.size) + (readme ? ' · README bulundu' : '') + (req ? ' · requirements.txt bulundu' : '') + (warns.length ? '\n' + warns.join('\n') : '') + '\nGizli anahtar bulunmadı.', 'ok');
+}
+el('zipFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) scanZip(f); else { zipState = 'idle'; pendingZip = null; setZipInfo('', ''); } });
+el('uploadForm').addEventListener('reset', () => { zipState = 'idle'; pendingZip = null; zipFiles = 0; setZipInfo('', ''); });
+
+const fileToB64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+function busy(msg) { toast(msg); const t = el('toast'); clearTimeout(t._h); }
+
 async function loadRemote() {
   try {
     const r = await fetch(GH_FILE + '?t=' + Date.now(), { cache: 'no-store' });
@@ -516,29 +630,37 @@ async function loadRemote() {
     if (Array.isArray(a)) { remoteProjects = a; if (typeof render === 'function') render(); }
   } catch (e) {}
 }
-async function saveRemote(p) {
+async function saveRemote(p, file) {
   const fail = msg => { remoteProjects = remoteProjects.filter(x => x.id !== p.id); render(); toast(msg); };
   if (!adminToken) return fail('Yönetici girişi gerekli');
   const { o, r } = ghRepo();
   if (!o || !r) return fail('Depo bulunamadı (GH_OWNER / GH_REPO)');
-  const api = 'https://api.github.com/repos/' + o + '/' + r + '/contents/' + GH_FILE;
+  const api = path => 'https://api.github.com/repos/' + o + '/' + r + '/contents/' + path;
   const H = { Authorization: 'Bearer ' + adminToken, Accept: 'application/vnd.github+json' };
+  const J = { ...H, 'Content-Type': 'application/json' };
   try {
+    if (file) {
+      busy('ZIP GitHub\'a yükleniyor…');
+      const z = await fetch(api(p.zip), { method: 'PUT', headers: J,
+        body: JSON.stringify({ message: 'ZIP ekle: ' + p.title, branch: GH_BRANCH, content: await fileToB64(file) }) });
+      if (!z.ok) throw new Error('zip ' + z.status);
+    }
+    busy('Proje kaydediliyor…');
     for (let i = 0; i < 2; i++) {
       let arr = [], sha;
-      const g = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: H });
+      const g = await fetch(api(GH_FILE) + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: H });
       if (g.ok) { const j = await g.json(); sha = j.sha; arr = JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g, ''))))); }
       else if (g.status !== 404) throw new Error('get ' + g.status);
       if (!arr.some(x => x.id === p.id)) arr.push(p);
       const body = { message: 'Proje ekle: ' + p.title, branch: GH_BRANCH,
         content: btoa(unescape(encodeURIComponent(JSON.stringify(arr, null, 2)))) };
       if (sha) body.sha = sha;
-      const put = await fetch(api, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const put = await fetch(api(GH_FILE), { method: 'PUT', headers: J, body: JSON.stringify(body) });
       if (put.ok) { toast('GitHub\'a kaydedildi, site 1-2 dk içinde güncellenir'); return; }
       if (put.status !== 409 && put.status !== 422) throw new Error('put ' + put.status);
     }
     throw new Error('çakışma');
-  } catch (e) { console.error(e); fail('Kaydedilemedi: token yetkisini kontrol et'); }
+  } catch (e) { console.error(e); fail('Kaydedilemedi (' + e.message + '). Token yetkisini ve dosya boyutunu kontrol et'); }
 }
 try {
   const _getProjects = getProjects;
@@ -546,8 +668,49 @@ try {
     const base = _getProjects(), ids = new Set(base.map(x => x.id));
     return [...base, ...remoteProjects.filter(x => !ids.has(x.id))];
   };
-  addProject = function (p) { remoteProjects.push(p); saveRemote(p); };
+  addProject = function (p) {
+    const file = pendingZip;
+    if (file) { p.zip = 'projects/' + p.id + '.zip'; p.zipSize = file.size; p.files = zipFiles; }
+    remoteProjects.push(p); saveRemote(p, file);
+  };
 } catch (e) { console.error('data.js bağlanamadı', e); }
+
+// ====== Proje listesi + detay ======
+function renderProjects() {
+  const sec = el('projeler'), grid = el('projGrid'); if (!sec || !grid) return;
+  let list = []; try { list = getProjects().slice().sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) {}
+  sec.classList.toggle('soon-only', !list.length);
+  el('soonText').style.display = list.length ? 'none' : '';
+  grid.innerHTML = list.map((p, i) => {
+    const img = safeUrl(p.image), z = safeZip(p.zip);
+    return '<article class="card" tabindex="0" data-id="' + esc(p.id) + '">'
+      + '<div class="thumb">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<div class="ph">PY</div>')
+      + '<span class="idx">' + String(i + 1).padStart(2, '0') + '</span></div>'
+      + '<div class="body"><h3>' + esc(p.title) + '</h3><p>' + esc(p.desc) + '</p>'
+      + '<div class="tags">' + (p.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>'
+      + '<div class="meta"><span>' + esc(p.category || '') + '</span>'
+      + (z ? '<a class="btn sm" data-dl href="' + esc(z) + '" download="' + slug(p.title) + '.zip">ZIP indir</a>' : '<span class="open">Aç →</span>')
+      + '</div></div></article>';
+  }).join('');
+}
+function openDetail(id) {
+  const p = getProjects().find(x => String(x.id) === String(id)); if (!p) return;
+  const img = safeUrl(p.image), z = safeZip(p.zip), link = safeUrl(p.link);
+  const body = el('detailBody'); body.className = 'dview';
+  body.innerHTML = (img ? '<img src="' + esc(img) + '" alt="" referrerpolicy="no-referrer">' : '')
+    + '<h2>' + esc(p.title) + '</h2>'
+    + '<div class="tags">' + (p.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>'
+    + '<p>' + esc(p.desc) + '</p>'
+    + (p.install ? '<code>' + esc(p.install) + '</code>' : '')
+    + '<div class="acts">'
+    + (z ? '<a class="btn" href="' + esc(z) + '" download="' + slug(p.title) + '.zip">ZIP indir' + (p.zipSize ? ' · ' + fmtSize(p.zipSize) : '') + '</a>' : '')
+    + (link ? '<a class="btn ghost" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Kod bağlantısı ↗</a>' : '')
+    + '</div>';
+  el('detail').showModal();
+}
+el('projGrid').addEventListener('click', e => { if (e.target.closest('[data-dl]')) return; const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id); });
+el('projGrid').addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id); } });
+try { const _render = render; render = function () { _render(); renderProjects(); }; } catch (e) {}
 
 // Paylaş: sadece yönetici
 ['openUpload', 'openUpload2'].forEach(id => {
@@ -558,6 +721,7 @@ try {
 currentUser = loadSession();
 paintAuth();
 if (currentUser) restoreAdmin();
+renderProjects();
 loadRemote();
   </script>
  </body>
