@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="tr">
+ <head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GOLDRIN · Python Projeleri</title>
+  <script>
+  if (matchMedia('(max-width: 760px)').matches && !location.search.includes('masaustu')) location.replace('mobile.html');
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+  :root { --bg: #050505; --panel: #0b0b0b; --card: #101010; --ink: #ececec; --dim: #8a8a8a; --line: #1f1f1f; --lime: #d6f5b2; --cream: #EAE0C8; --coral: #ff7a59;
+    --display: 'Chakra Petch', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--mono); font-size: 14px; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+  ::selection { background: var(--lime); color: #050505; }
+
+  /* Üst menü */
+  /* Düzen: menü sabit, içerik kendi kaydırma alanında akar */
+  html, body { height: 100%; overflow: hidden; }
+  #app { position: fixed; top: 0; left: 0; right: 0; bottom: 0; overflow-y: auto; overflow-x: hidden; padding-top: 68px; overscroll-behavior: contain; scroll-behavior: smooth; }
+  section[id], header.hero { scroll-margin-top: 68px; }
+  nav.top { position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: 68px; background: rgba(5,5,5,.78); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2); border-bottom: 1px solid var(--line); transition: background .3s, box-shadow .3s; }
+  nav.top.scrolled { background: rgba(5,5,5,.95); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  .progress { position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; }
+  .progress i { display: block; height: 100%; width: 100%; background: var(--lime); transform-origin: left; transform: scaleX(0); }
+  .links a.active { color: var(--lime); border-bottom-color: var(--lime); }
+  .bar { max-width: 1280px; margin: 0 auto; height: 68px; padding: 0 32px; display: flex; align-items: center; gap: 28px; }
+  .logo { font-family: var(--display); font-weight: 700; font-size: 20px; letter-spacing: .08em; display: flex; align-items: center; gap: 10px; text-decoration: none; min-width: 170px; }
+  .cross { width: 18px; height: 18px; position: relative; display: inline-block; }
+  .cross::before, .cross::after { content: ""; position: absolute; background: var(--lime); }
+  .cross::before { left: 8px; top: 0; width: 2px; height: 18px; }
+  .cross::after { top: 8px; left: 0; height: 2px; width: 18px; }
+  .links { display: flex; gap: 24px; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); }
+  .links a { text-decoration: none; padding: 6px 0; border-bottom: 1px solid transparent; }
+  .links a:hover { color: var(--ink); border-bottom-color: var(--lime); }
+  .search { margin-left: auto; position: relative; width: 300px; }
+  .search input { width: 100%; height: 40px; background: var(--panel); border: 1px solid var(--line); padding: 0 42px 0 14px; outline: none; font-size: 13px; }
+  .search input::placeholder { color: #555; }
+  .search input:focus { border-color: var(--lime); }
+  .search kbd { position: absolute; right: 10px; top: 10px; font-size: 11px; color: #666; border: 1px solid #2a2a2a; padding: 0 6px; line-height: 18px; }
+  .btn { height: 44px; padding: 0 22px; border: 1px solid var(--lime); background: var(--lime); color: #050505; font-family: var(--mono); font-weight: 500; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; white-space: nowrap; transition: background .15s, color .15s; }
+  .btn:hover { background: #eaffd0; }
+  .btn.ghost { background: transparent; color: var(--lime); }
+  .btn.ghost:hover { background: rgba(214,245,178,.08); }
+  .btn.dark { background: #050505; border-color: #050505; color: var(--lime); }
+  .btn.dark:hover { background: #151515; }
+  .btn.sm { height: 36px; padding: 0 14px; font-size: 12px; }
+
+  /* Hero */
+  .hero { position: relative; max-width: 1280px; margin: 0 auto; padding: 92px 32px 80px; overflow: hidden; }
+  .hero::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line); }
+  .hero > * { position: relative; z-index: 1; }
+  #matrix { position: absolute; right: 0; top: 0; width: 52%; height: 100%; z-index: 0; pointer-events: none; opacity: .75; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 35%); mask-image: linear-gradient(to right, transparent 0%, #000 35%); }
+  .eyebrow { color: var(--lime); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 28px; display: inline-block; border: 1px solid rgba(214,245,178,.3); padding: 6px 12px; background: rgba(5,5,5,.7); }
+  h1 { font-family: var(--display); font-weight: 600; font-size: clamp(48px, 8vw, 112px); line-height: .92; letter-spacing: -.01em; text-transform: uppercase; margin: 0 0 28px; }
+  h1 em { font-style: normal; color: var(--lime); }
+  .lead { color: var(--dim); max-width: 50ch; margin: 0 0 36px; font-size: 14px; line-height: 1.75; background: rgba(5,5,5,.6); }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); margin-top: 72px; max-width: 760px; background: rgba(5,5,5,.6); }
+  .stats div { padding: 18px 0; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; }
+  .stats b { display: block; font-family: var(--display); font-size: 40px; color: var(--ink); letter-spacing: 0; font-weight: 600; margin-bottom: 4px; }
+
+  /* Sade "yakında" bölümü */
+  .soon-only { min-height: 60vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 18px; }
+  .soon-only h2 { font-family: var(--display); font-weight: 600; font-size: 56px; text-transform: uppercase; margin: 0; line-height: 1; letter-spacing: .01em; }
+  .soon-big { margin: 0; font-size: 15px; color: #5a2f1c; letter-spacing: .08em; text-transform: uppercase; }
+  /* Kategori kutuları */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1px; background: none; }
+  .tile { outline: 1px solid rgba(21,16,11,.35); outline-offset: -1px; }
+  .tile { background: #EAE0C8; padding: 28px 26px 26px; min-height: 170px; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; }
+  .tile .n { font-size: 12px; color: #5a2f1c; letter-spacing: .1em; }
+  .tile h3 { margin: 0; font-family: var(--display); font-weight: 600; font-size: 26px; text-transform: uppercase; color: #15100b; letter-spacing: .01em; }
+  .tile .soon { align-self: flex-start; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: #15100b; border: 1px solid rgba(21,16,11,.45); padding: 4px 9px; }
+  /* Google ile giriş düğmesi */
+  .gbtn { height: 40px; padding: 0 16px 0 12px; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; border-radius: 0; display: inline-flex; align-items: center; gap: 10px; font-family: 'Inter', system-ui, sans-serif; font-weight: 500; font-size: 14px; white-space: nowrap; transition: background .15s, box-shadow .15s; }
+  .gbtn:hover { background: #f8f9fa; box-shadow: 0 1px 2px rgba(60,64,67,.25); }
+  .gbtn svg { flex: none; }
+
+  /* Giriş yapmış kullanıcı */
+  .auth { display: flex; align-items: center; min-height: 40px; }
+  .user { display: none; align-items: center; gap: 10px; }
+  .user.on { display: inline-flex; }
+  .user img { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; background: #151515; }
+  .user .nm { font-size: 12px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+  .badge { font-size: 10px; letter-spacing: .1em; color: #050505; background: var(--lime); padding: 2px 6px; }
+  .user button { background: none; border: 1px solid var(--line); color: var(--dim); height: 30px; padding: 0 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  .user button:hover { color: var(--ink); border-color: var(--lime); }
+  @media (max-width: 760px) { .user .nm { display: none; } }
+
+  #loginDialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); padding: 28px; width: min(420px, 92vw); font-family: var(--mono); }
+  #loginDialog::backdrop { background: rgba(0,0,0,.7); }
+  #loginDialog h3 { margin: 0 0 18px; font-family: var(--display); font-size: 24px; text-transform: uppercase; letter-spacing: .02em; }
+  #loginDialog .sep { display: flex; align-items: center; gap: 12px; margin: 22px 0 14px; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; }
+  #loginDialog .sep::before, #loginDialog .sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  #loginDialog label { display: block; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 6px; }
+  #loginDialog input { width: 100%; height: 40px; background: var(--bg); border: 1px solid var(--line); padding: 0 12px; outline: none; margin-bottom: 12px; }
+  #loginDialog input:focus { border-color: var(--lime); }
+  #loginDialog input:disabled { opacity: .45; }
+  #loginDialog .hint { font-size: 11px; color: var(--dim); line-height: 1.6; margin: 14px 0 0; }
+  #loginDialog .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  #loginDialog .x { position: absolute; right: 12px; top: 10px; background: none; border: 0; color: var(--dim); font-size: 18px; }
+  #loginDialog #signedInfo { font-size: 13px; color: var(--lime); }
+  #adminOpen { background: none; border: 1px solid var(--line); color: var(--dim); height: 30px; padding: 0 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  #adminOpen:hover { color: var(--ink); border-color: var(--lime); }
+  /* Projeler (krem bölüm) */
+  .projects { background: var(--cream); color: #15100b; padding: 96px max(32px, calc((100% - 1216px) / 2)) 110px; --lime: #ff7a59; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; border-bottom: 1px solid rgba(21,16,11,.28); padding-bottom: 22px; margin-bottom: 26px; }
+  .head h2 { font-family: var(--display); font-weight: 600; font-size: 40px; text-transform: uppercase; margin: 0; letter-spacing: .01em; line-height: 1; }
+  .head .meta-row { display: flex; align-items: center; gap: 14px; }
+  .head small { color: #5a2f1c; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+  .sort { height: 36px; background: transparent; border: 1px solid rgba(21,16,11,.4); padding: 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #15100b; outline: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px; }
+  .chip { height: 34px; padding: 0 14px; background: rgba(255,255,255,.25); border: 1px solid rgba(21,16,11,.3); color: #3a1f12; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  .chip span { opacity: .6; margin-left: 6px; }
+  .chip:hover { border-color: #15100b; color: #15100b; }
+  .chip.on { background: #15100b; border-color: #15100b; color: #ffb898; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1px; background: none; }
+  .card { position: relative; background: var(--card); color: var(--ink); border: 0; padding: 0; text-align: left; display: flex; flex-direction: column; cursor: pointer; min-width: 0; }
+  .card:hover { background: #151515; }
+  .card:hover .thumb img { filter: grayscale(0) brightness(.95); transform: scale(1.04); }
+  .card:hover .open { color: var(--lime); }
+  .thumb { aspect-ratio: 16 / 10; position: relative; background: #0d0d0d; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.05) brightness(.8); transition: filter .4s, transform .6s; }
+  .idx { position: absolute; left: 12px; top: 10px; font-size: 11px; color: var(--lime); background: rgba(5,5,5,.8); padding: 3px 7px; letter-spacing: .08em; }
+  .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .card h3 { margin: 0; font-family: var(--display); font-weight: 600; font-size: 20px; text-transform: uppercase; letter-spacing: .01em; line-height: 1.15; }
+  .card p { margin: 0; color: var(--dim); font-size: 13px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11px; color: var(--coral); border: 1px solid rgba(255,122,89,.45); padding: 2px 7px; text-transform: uppercase; letter-spacing: .06em; }
+  .meta { margin-top: auto; padding-top: 6px; font-size: 12px; color: var(--dim); display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: .06em; }
+  .meta .open { color: var(--ink); }
+  .meta b { color: var(--ink); font-weight: 500; }
+  /* Öne çıkan kart */
+  .card.feat { grid-column: span 2; flex-direction: row; }
+  .card.feat .thumb { flex: 1.3; aspect-ratio: auto; min-height: 340px; }
+  .card.feat .body { flex: 1; padding: 30px; justify-content: center; }
+  .card.feat h3 { font-size: 34px; }
+  .card.feat p { font-size: 15px; -webkit-line-clamp: 4; }
+  .badge-feat { font-size: 11px; color: #15100b; background: var(--coral); align-self: flex-start; padding: 3px 9px; text-transform: uppercase; letter-spacing: .08em; }
+  .empty { grid-column: 1 / -1; background: var(--card); text-align: center; padding: 80px 20px; color: var(--dim); }
+  .empty p { text-transform: uppercase; letter-spacing: .1em; font-size: 12px; margin: 0 0 18px; }
+  .empty .btn { display: inline-flex; }
+
+  /* Nasıl çalışır */
+  .how { max-width: 1280px; margin: 0 auto; padding: 110px 32px 90px; }
+  .how .label { color: var(--lime); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 14px; }
+  .how h2 { font-family: var(--display); font-weight: 600; font-size: 48px; text-transform: uppercase; line-height: 1; margin: 0 0 48px; max-width: 16ch; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .step { background: var(--bg); padding: 32px 28px 36px; min-height: 260px; display: flex; flex-direction: column; gap: 14px; }
+  .step b { font-family: var(--display); font-size: 56px; color: var(--lime); font-weight: 600; line-height: 1; }
+  .step h3 { font-family: var(--display); font-weight: 600; font-size: 22px; text-transform: uppercase; margin: 0; }
+  .step p { margin: 0; color: var(--dim); line-height: 1.7; font-size: 13px; }
+
+  footer { max-width: 1280px; margin: 0 auto; padding: 24px 32px 40px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; color: #555; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+
+  /* Pencereler */
+  dialog { border: 1px solid #2a2a2a; padding: 0; width: min(940px, calc(100vw - 32px)); max-height: calc(100vh - 32px); background: var(--panel); color: var(--ink); box-shadow: 0 30px 90px rgba(0,0,0,.8); }
+  dialog::backdrop { background: rgba(0,0,0,.78); }
+  .detail { display: grid; grid-template-columns: 1.15fr 1fr; }
+  .detail .pic { min-height: 340px; background: #0d0d0d; }
+  .detail .pic img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(.4); }
+  .detail .info { padding: 34px; display: flex; flex-direction: column; gap: 16px; overflow: auto; }
+  .detail h2 { font-family: var(--display); font-weight: 600; font-size: 32px; text-transform: uppercase; line-height: 1.05; margin: 0; }
+  .detail .desc { color: var(--dim); margin: 0; line-height: 1.75; }
+  .detail .sub { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  .cmd { border: 1px solid #2a2a2a; background: #050505; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; }
+  .cmd code { font-family: var(--mono); font-size: 13px; color: var(--lime); overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .cmd small { display: block; font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 4px; }
+  .detail .actions { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  .close { position: absolute; right: 0; top: 0; width: 44px; height: 44px; border: 0; border-left: 1px solid #2a2a2a; border-bottom: 1px solid #2a2a2a; background: var(--panel); font-size: 18px; color: var(--ink); z-index: 2; }
+  .close:hover { color: var(--lime); }
+  form.upload { padding: 32px; display: grid; gap: 16px; }
+  .upload h2 { font-family: var(--display); font-weight: 600; font-size: 28px; text-transform: uppercase; margin: 0; }
+  .field { display: grid; gap: 7px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); }
+  .field input, .field select, .field textarea { border: 1px solid #2a2a2a; padding: 11px 13px; background: var(--bg); color: var(--ink); outline: none; font: inherit; font-size: 13px; letter-spacing: 0; text-transform: none; border-radius: 0; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--lime); }
+  .field textarea { min-height: 90px; resize: vertical; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .foot { display: flex; justify-content: flex-end; gap: 10px; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(12px); background: var(--lime); color: #050505; padding: 12px 20px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; z-index: 60; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 1100px) { .links { display: none; } .search { width: auto; flex: 1; } .steps { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .card.feat { grid-column: auto; flex-direction: column; } .card.feat .thumb { min-height: 0; aspect-ratio: 16 / 10; } .detail { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .bar { padding: 0 16px; gap: 12px; } .logo { min-width: 0; font-size: 16px; } .search { display: none; } .hero, .how { padding-left: 18px; padding-right: 18px; } .hero { padding-top: 64px; } .stats { grid-template-columns: repeat(3, 1fr); } .stats b { font-size: 26px; } .projects { padding: 64px 18px 80px; } .head h2 { font-size: 30px; } .row2 { grid-template-columns: 1fr; } footer { padding: 24px 18px; flex-direction: column; gap: 8px; } }
+</style>
+ </head>
+ <body>
+  <nav class="top" id="topnav">
+   <span class="progress"><i id="bar"></i></span>
+   <div class="bar">
+    <a class="logo" href="#"><span class="cross"></span>GOLDRIN</a>
+    <div class="links">
+     <a href="#projeler">Projeler</a><a href="#nasil">Nasıl çalışır</a>
+    </div>
+    <div class="auth" id="authBox"><button type="button" class="btn ghost sm" id="loginOpen">Giriş yap</button><div class="user" id="userBox"><img id="uPic" alt="" referrerpolicy="no-referrer"><span class="nm" id="uName"></span><span class="badge" id="uBadge" style="display:none">YÖNETİCİ</span><button type="button" id="adminOpen">Yönetici</button><button type="button" id="signOut">Çıkış</button></div></div> <button class="btn sm" id="openUpload">+ Paylaş</button>
+   </div>
+  </nav>
+  <div id="app">
+   <header class="hero">
+    <canvas id="matrix" aria-hidden="true"></canvas>
+    <p class="eyebrow">[ python projeleri / 2026 ]</p>
+    <h1>Kodla yaptığım
+     <br>
+     <em>her şey,</em> çalışır.</h1>
+    <p class="lead">Veri analizi, yapay zeka, otomasyon, web ve oyunlar. Her projede kullanılan kütüphaneler, kurulum komutu ve kısa bir açıklama var.</p>
+    <div class="cta">
+     <a class="btn" href="#projeler">Projelere git ↓</a> <button class="btn ghost" id="openUpload2">+ Proje paylaş</button>
+    </div>
+    <div class="stats">
+     <div>
+      <b id="sProjects">00</b>proje
+     </div>
+     <div>
+      <b id="sCats">00</b>kategori
+     </div>
+     <div>
+      <b id="sLikes">0</b>beğeni
+     </div>
+    </div>
+   </header>
+   <section class="projects soon-only" id="projeler">
+    <h2>Projeler</h2>
+    <p class="soon-big">Yakında geliyor.</p>
+   </section>
+   <section class="how" id="nasil">
+    <p class="label">[ nasıl çalışır ]</p>
+    <h2>Bir fikirden çalışan koda üç adım.</h2>
+    <div class="steps">
+     <div class="step">
+      <b>01</b>
+      <h3>Kodu yaz</h3>
+      <p>Her proje küçük, tek amaçlı ve kendi başına çalışır. Gereken kütüphaneleri baştan yazıyorum.</p>
+     </div>
+     <div class="step">
+      <b>02</b>
+      <h3>Kurulumu paylaş</h3>
+      <p>Her kartta tek satırlık kurulum komutu var. Kopyalayıp terminale yapıştırman yeterli.</p>
+     </div>
+     <div class="step">
+      <b>03</b>
+      <h3>Beğen, tartış</h3>
+      <p>Beğendiğin projeler kendi listende toplanır. Fikirlerini ve geliştirmelerini bekliyorum.</p>
+     </div>
+    </div>
+   </section>
+   <footer>
+    <span>GoldRin © Zikri Salih</span><span>Python · 2026</span>
+   </footer>
+  </div>
+  <dialog id="detail">
+   <button class="close" aria-label="Kapat" onclick="detail.close()">×</button>
+   <div class="detail" id="detailBody"></div>
+  </dialog>
+  <dialog id="upload-dialog">
+   <form class="upload" id="uploadForm">
+    <h2>Yeni Python projesi</h2>
+    <label class="field">Proje adı<input name="title" required maxlength="80"></label>
+    <div class="row2">
+     <label class="field">Kategori<select name="category" id="catSelect"></select></label> <label class="field">Kütüphaneler (virgülle)<input name="tags" placeholder="pandas, Flask"></label>
+    </div>
+    <label class="field">Kurulum komutu (isteğe bağlı)<input name="install" placeholder="pip install pandas"></label>
+    <div class="row2">
+     <label class="field">Kod bağlantısı (isteğe bağlı)<input name="link" type="url" placeholder="https://"></label> <label class="field">Görsel adresi (isteğe bağlı)<input name="image" type="url" placeholder="https://…jpg"></label>
+    </div>
+    <label class="field">Açıklama<textarea name="desc" maxlength="400"></textarea></label>
+    <div class="foot">
+     <button type="button" class="btn ghost sm" onclick="uploadDialog.close()">Vazgeç</button> <button class="btn sm" type="submit">Paylaş</button>
+    </div>
+   </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+// Matrix kod yağmuru (hero'nun sağı)
+(function () {
+  const cv = document.getElementById('matrix');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const CHARS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF<>/{}[]=+*';
+  const FS = 16;
+  let cols = 0, drops = [], speeds = [], W = 0, H = 0;
+  function size() {
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cols = Math.ceil(W / FS);
+    drops = Array.from({ length: cols }, () => Math.random() * -(H / FS));
+    speeds = Array.from({ length: cols }, () => 0.35 + Math.random() * 0.65);
+    ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, W, H);
+  }
+  function frame() {
+    ctx.fillStyle = 'rgba(5,5,5,0.12)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.font = FS + 'px JetBrains Mono, ui-monospace, monospace';
+    for (let i = 0; i < cols; i++) {
+      const x = i * FS, y = drops[i] * FS;
+      ctx.fillStyle = '#e9ffd0';
+      ctx.fillText(CHARS[(Math.random() * CHARS.length) | 0], x, y);
+      ctx.fillStyle = 'rgba(214,245,178,0.55)';
+      ctx.fillText(CHARS[(Math.random() * CHARS.length) | 0], x, y - FS);
+      if (y > H && Math.random() > 0.975) drops[i] = 0;
+      drops[i] += speeds[i] * 0.5;
+    }
+    requestAnimationFrame(frame);
+  }
+  size();
+  window.addEventListener('resize', size);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  requestAnimationFrame(frame);
+})();
+</script>
+  <script>
+// Üst menü: kaydırınca belirginleşir, ilerleme çizgisi gösterir, bulunduğun bölümü işaretler
+(function () {
+  const app = document.getElementById('app');
+  const nav = document.getElementById('topnav');
+  const bar = document.getElementById('bar');
+  const links = [...document.querySelectorAll('.links a')];
+  function onScroll() {
+    const y = app.scrollTop;
+    nav.classList.toggle('scrolled', y > 8);
+    const max = app.scrollHeight - app.clientHeight;
+    bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0) + ')';
+  }
+  app.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  const map = { projeler: 'projeler', nasil: 'nasil' };
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id));
+    });
+  }, { root: app, rootMargin: '-45% 0px -50% 0px' });
+  Object.keys(map).forEach(id => { const el = document.getElementById(map[id]); if (el) io.observe(el); });
+})();
+</script>
+  <script src="data.js"></script>
+  <script>
+const $ = s => document.querySelector(s);
+const uploadDialog = $('#upload-dialog');
+function render() {
+  const all = getProjects();
+  const cats = [...new Set([...CATS, ...all.map(p => p.category)])];
+  $('#sProjects').textContent = pad2(all.length);
+  $('#sCats').textContent = pad2(cats.length);
+  $('#sLikes').textContent = all.reduce((s, p) => s + likeCount(p), 0);
+  $('#catSelect').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+$('#openUpload').onclick = $('#openUpload2').onclick = () => uploadDialog.showModal();
+$('#uploadForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (typeof isAdmin !== 'function' || !isAdmin()) { toast('Proje eklemek sadece adminlere açık'); return; }
+  const f = new FormData(e.target);
+  addProject({ id: 'u' + Date.now(), title: f.get('title').trim(), category: f.get('category'),
+    tags: (f.get('tags') || '').split(',').map(t => t.trim()).filter(Boolean).slice(0, 5),
+    install: (f.get('install') || '').trim(),
+    desc: (f.get('desc') || '').trim() || 'Açıklama eklenmedi.', image: (f.get('image') || '').trim(),
+    link: (f.get('link') || '').trim(), likes: 0, created: Date.now() });
+  e.target.reset(); uploadDialog.close(); render(); toast('Projen kaydedildi');
+});
+render();
+</script>
+  <dialog id="loginDialog">
+   <button class="x" id="loginClose" type="button" aria-label="Kapat">✕</button>
+   <h3>Giriş</h3>
+   <div id="gsiBtn"></div>
+   <div id="signedInfo" style="display:none"></div>
+   <div class="sep">Yönetici</div>
+   <label for="ghToken">GitHub token</label>
+   <input id="ghToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+   <div class="row">
+    <button class="btn sm" id="ghVerify" type="button">Yönetici olarak doğrula</button>
+    <button class="btn ghost sm" id="adminRemove" type="button" style="display:none">Yetkiyi kaldır</button>
+   </div>
+   <p class="hint">Token'ı doğru giren Google hesabı yönetici olur ve bu tarayıcıda kayıtlı kalır. Token'ı yalnızca bu sitede ve sadece kendi hesabın için gir.</p>
+  </dialog>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+// ====== GİRİŞ: Google = kullanıcı, GitHub token = yönetici ======
+const GOOGLE_CLIENT_ID = '477437049181-2lpl77esnqdbmcnuudbo48bsv61277ga.apps.googleusercontent.com';
+// Depo bilgisi: github.io'da otomatik bulunur. Yerelde test için doldur (ör. 'kullaniciadi', 'repo-adi')
+const GH_OWNER = '', GH_REPO = '', GH_BRANCH = 'main', GH_FILE = 'projects.json';
+const SESSION_KEY = 'goldrin_user', ADMIN_KEY = 'goldrin_admin_';
+let currentUser = null, adminToken = null;
+const el = id => document.getElementById(id);
+const isAdmin = () => !!(currentUser && adminToken);
+const loginDialog = el('loginDialog');
+
+function ghRepo() {
+  let o = GH_OWNER, r = GH_REPO;
+  const h = location.hostname;
+  if ((!o || !r) && h.endsWith('.github.io')) {
+    o = o || h.split('.')[0];
+    const seg = location.pathname.split('/')[1];
+    r = r || ((!seg || seg.includes('.')) ? h : seg);
+  }
+  return { o, r };
+}
+// true = yazma yetkisi var, false = geçersiz/yetkisiz, null = ağ hatası
+async function ghVerify(token) {
+  const { o, r } = ghRepo();
+  if (!o || !r) return false;
+  try {
+    const res = await fetch('https://api.github.com/repos/' + o + '/' + r,
+      { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+    if (res.status === 401 || res.status === 403 || res.status === 404) return false;
+    if (!res.ok) return null;
+    const j = await res.json();
+    return !!(j.permissions && j.permissions.push);
+  } catch (e) { return null; }
+}
+
+function parseJwt(t) {
+  const b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  return JSON.parse(decodeURIComponent(atob(b).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')));
+}
+function loadSession() {
+  try { const u = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); if (u && u.exp * 1000 > Date.now()) return u; } catch (e) {}
+  try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  return null;
+}
+function paintAuth() {
+  const a = isAdmin();
+  el('loginOpen').style.display = currentUser ? 'none' : '';
+  el('userBox').classList.toggle('on', !!currentUser);
+  if (currentUser) { el('uPic').src = currentUser.picture || ''; el('uName').textContent = currentUser.name || currentUser.email; }
+  el('uBadge').style.display = a ? '' : 'none';
+  el('adminOpen').style.display = a ? 'none' : '';
+  el('gsiBtn').style.display = currentUser ? 'none' : '';
+  el('signedInfo').style.display = currentUser ? '' : 'none';
+  el('signedInfo').textContent = currentUser ? ('Giriş yapıldı: ' + (currentUser.name || currentUser.email) + (a ? ' · yönetici' : '')) : '';
+  el('ghToken').disabled = !currentUser || a;
+  el('ghToken').placeholder = !currentUser ? 'Önce Google ile giriş yap' : (a ? 'Yönetici olarak girildi' : 'github_pat_...');
+  el('ghVerify').style.display = a ? 'none' : '';
+  el('adminRemove').style.display = a ? '' : 'none';
+  ['openUpload', 'openUpload2'].forEach(id => { const b = el(id); if (b) b.style.display = a ? '' : 'none'; });
+}
+async function restoreAdmin() {
+  adminToken = null;
+  if (currentUser) {
+    let t = null; try { t = localStorage.getItem(ADMIN_KEY + currentUser.sub); } catch (e) {}
+    if (t) {
+      const ok = await ghVerify(t);
+      if (ok === true) adminToken = t;
+      else if (ok === false) { try { localStorage.removeItem(ADMIN_KEY + currentUser.sub); } catch (e) {} }
+    }
+  }
+  paintAuth();
+}
+function onGoogleCredential(resp) {
+  try {
+    const p = parseJwt(resp.credential);
+    if (p.aud !== GOOGLE_CLIENT_ID) throw new Error('aud');
+    currentUser = { sub: p.sub, name: p.name, email: p.email, picture: p.picture, exp: p.exp };
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser)); } catch (e) {}
+    restoreAdmin().then(() => toast('Hoş geldin, ' + (p.given_name || p.name) + (isAdmin() ? ' (yönetici)' : '')));
+  } catch (e) { toast('Giriş başarısız, tekrar dene'); }
+}
+function signOut() {
+  currentUser = null; adminToken = null;
+  try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+  paintAuth(); toast('Çıkış yapıldı');
+}
+let gsiReady = false;
+function renderGsi() {
+  if (!(window.google && google.accounts && google.accounts.id)) return setTimeout(renderGsi, 150);
+  if (!gsiReady) {
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential, auto_select: false });
+    gsiReady = true;
+  }
+  const box = el('gsiBtn'); box.innerHTML = '';
+  google.accounts.id.renderButton(box, { theme: 'filled_black', size: 'large', text: 'signin_with', shape: 'rectangular', locale: 'tr' });
+}
+function openLogin() { loginDialog.showModal(); if (!currentUser) renderGsi(); }
+async function submitToken() {
+  const t = el('ghToken').value.trim();
+  if (!currentUser) { toast('Önce Google ile giriş yap'); return; }
+  if (!t) return;
+  const ok = await ghVerify(t);
+  if (ok === true) {
+    adminToken = t;
+    try { localStorage.setItem(ADMIN_KEY + currentUser.sub, t); } catch (e) {}
+    el('ghToken').value = ''; paintAuth(); loginDialog.close(); toast('Yönetici girişi başarılı');
+  } else if (ok === false) toast('Token geçersiz ya da bu depoya yazma yetkisi yok');
+  else toast('GitHub\'a ulaşılamadı, tekrar dene');
+}
+function removeAdmin() {
+  if (currentUser) { try { localStorage.removeItem(ADMIN_KEY + currentUser.sub); } catch (e) {} }
+  adminToken = null; paintAuth(); toast('Yönetici yetkisi kaldırıldı');
+}
+el('loginOpen').onclick = el('adminOpen').onclick = openLogin;
+el('loginClose').onclick = () => loginDialog.close();
+el('signOut').onclick = signOut;
+el('ghVerify').onclick = submitToken;
+el('ghToken').addEventListener('keydown', e => { if (e.key === 'Enter') submitToken(); });
+el('adminRemove').onclick = removeAdmin;
+
+// ====== PROJELER: herkes projects.json'dan okur, sadece token sahibi GitHub'a yazar ======
+let remoteProjects = [];
+async function loadRemote() {
+  try {
+    const r = await fetch(GH_FILE + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const a = await r.json();
+    if (Array.isArray(a)) { remoteProjects = a; if (typeof render === 'function') render(); }
+  } catch (e) {}
+}
+async function saveRemote(p) {
+  const fail = msg => { remoteProjects = remoteProjects.filter(x => x.id !== p.id); render(); toast(msg); };
+  if (!adminToken) return fail('Yönetici girişi gerekli');
+  const { o, r } = ghRepo();
+  if (!o || !r) return fail('Depo bulunamadı (GH_OWNER / GH_REPO)');
+  const api = 'https://api.github.com/repos/' + o + '/' + r + '/contents/' + GH_FILE;
+  const H = { Authorization: 'Bearer ' + adminToken, Accept: 'application/vnd.github+json' };
+  try {
+    for (let i = 0; i < 2; i++) {
+      let arr = [], sha;
+      const g = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: H });
+      if (g.ok) { const j = await g.json(); sha = j.sha; arr = JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g, ''))))); }
+      else if (g.status !== 404) throw new Error('get ' + g.status);
+      if (!arr.some(x => x.id === p.id)) arr.push(p);
+      const body = { message: 'Proje ekle: ' + p.title, branch: GH_BRANCH,
+        content: btoa(unescape(encodeURIComponent(JSON.stringify(arr, null, 2)))) };
+      if (sha) body.sha = sha;
+      const put = await fetch(api, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (put.ok) { toast('GitHub\'a kaydedildi, site 1-2 dk içinde güncellenir'); return; }
+      if (put.status !== 409 && put.status !== 422) throw new Error('put ' + put.status);
+    }
+    throw new Error('çakışma');
+  } catch (e) { console.error(e); fail('Kaydedilemedi: token yetkisini kontrol et'); }
+}
+try {
+  const _getProjects = getProjects;
+  getProjects = function () {
+    const base = _getProjects(), ids = new Set(base.map(x => x.id));
+    return [...base, ...remoteProjects.filter(x => !ids.has(x.id))];
+  };
+  addProject = function (p) { remoteProjects.push(p); saveRemote(p); };
+} catch (e) { console.error('data.js bağlanamadı', e); }
+
+// Paylaş: sadece yönetici
+['openUpload', 'openUpload2'].forEach(id => {
+  const b = el(id); if (!b) return;
+  b.onclick = () => { if (!isAdmin()) { toast('Proje eklemek sadece yöneticilere açık'); return; } uploadDialog.showModal(); };
+});
+
+currentUser = loadSession();
+paintAuth();
+if (currentUser) restoreAdmin();
+loadRemote();
+  </script>
+ </body>
+</html>
